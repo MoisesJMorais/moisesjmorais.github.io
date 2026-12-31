@@ -2,407 +2,365 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TV AO VIVO</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
-      --bg: #080b12;
-      --sidebar: #0e1320;
-      --surface: #131a2b;
-      --card: #182136;
-      --card-hover: #212d49;
-      --active: #15345c;
-      --text: #f1f5f9;
-      --muted: #8b9bb4;
-      --accent: #38bdf8;
-      --live: #ef4444;
-      --border: #23304a;
+      --bg-app: #0b0d12;
+      --bg-surface: #141821;
+      --bg-card: #1b202c;
+      --bg-card-hover: #232938;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
     }
 
-    * { box-sizing: border-box; }
-
-    html, body {
+    * {
+      box-sizing: border-box;
       margin: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .app {
-      display: grid;
-      grid-template-columns: 230px 1fr;
-      height: 100vh;
-      overflow: hidden;
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
     }
 
-    @media (max-width: 860px) {
-      .app {
-        grid-template-columns: 1fr;
-        height: auto;
-        min-height: 100vh;
-        overflow: auto;
-      }
+    /* Container centralizado simulando app mobile em telas grandes */
+    .app-shell {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
     }
 
-    /* Barra lateral estilo App de TV */
-    .sidebar {
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 18px 12px;
-      gap: 16px;
-      overflow-y: auto;
+    /* Header fixo com o player */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px 12px;
+      backdrop-filter: blur(12px);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 8px;
-    }
-
-    .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), #0284c7);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      color: #061322;
-      font-size: 0.9rem;
-    }
-
-    .brand-name {
-      font-weight: 800;
-      font-size: 1rem;
-      letter-spacing: 0.02em;
-    }
-
-    .nav-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      padding: 0 10px;
-      margin-bottom: 6px;
-    }
-
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .nav-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-    }
-
-    .nav-item:hover {
-      background: var(--surface);
-      color: var(--text);
-    }
-
-    .nav-item.active {
-      background: var(--active);
-      border-color: rgba(56, 189, 248, 0.45);
-      color: var(--text);
-    }
-
-    .nav-count {
-      font-size: 0.74rem;
-      opacity: 0.8;
-    }
-
-    /* Área principal */
-    .content {
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      padding: 18px 22px 36px;
-      gap: 18px;
-    }
-
-    .stage {
-      display: grid;
-      grid-template-columns: minmax(300px, 540px) 1fr;
-      gap: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      align-items: center;
-    }
-
-    @media (max-width: 1020px) {
-      .stage { grid-template-columns: 1fr; }
-    }
-
-    .screen-wrap {
+    .player-wrapper {
       position: relative;
-      background: #000;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .screen-wrap video {
       width: 100%;
       aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       display: block;
       background: #000;
     }
 
-    .badge-live {
+    .player-placeholder {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      background: var(--live);
-      color: #fff;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      padding: 3px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
-    }
-
-    .stage-meta {
-      padding: 4px 8px;
+      inset: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: radial-gradient(circle at center, #1e293b 0%, #090b10 100%);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 16px;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
     }
 
-    .stage-cat {
-      font-size: 0.78rem;
+    .player-placeholder.hidden {
+      opacity: 0;
+    }
+
+    .now-playing {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .now-playing-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .live-badge {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.65rem;
       font-weight: 700;
-      color: var(--accent);
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .channel-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* Corpo com grid de canais */
+    .channel-body {
+      padding: 14px 12px 32px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
 
-    .stage-title {
-      margin: 0;
-      font-size: 1.4rem;
-      line-height: 1.2;
-    }
-
-    .stage-sub {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .search-box {
-      width: 260px;
-      max-width: 100%;
-      padding: 9px 12px;
-      border-radius: 8px;
+    .channel-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      padding: 3px 8px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.88rem;
     }
 
-    .search-box:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .grid {
+    /* Grid de 3 colunas no mobile, 4 colunas a partir de 480px */
+    .channels-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
     }
 
-    .tile {
-      background: var(--card);
+    @media (min-width: 480px) {
+      .channels-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .channel-card {
+      background-color: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
+      padding: 10px 8px;
       display: flex;
       flex-direction: column;
-      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      text-align: center;
     }
 
-    .tile:hover {
-      background: var(--card-hover);
-      transform: translateY(-2px);
+    .channel-card:hover {
+      background-color: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.18);
     }
 
-    .tile.active {
-      background: var(--active);
+    .channel-card:active {
+      transform: scale(0.96);
+    }
+
+    .channel-card.active {
+      background-color: var(--accent-soft);
       border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
 
-    .tile-thumb {
-      height: 104px;
-      background: var(--bg);
+    .logo-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 72px;
+      border-radius: 10px;
+      background-color: #0e121a;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
-      position: relative;
+      overflow: hidden;
+      padding: 6px;
     }
 
-    .tile-thumb img {
+    .logo-box img {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
+      display: block;
     }
 
-    .tile-fallback {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--muted);
-    }
-
-    .tile-num {
-      position: absolute;
-      top: 7px;
-      left: 7px;
-      background: rgba(8, 11, 18, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 0.7rem;
+    .logo-fallback {
+      font-size: 1rem;
       font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 5px;
+      color: var(--accent);
+      letter-spacing: 0.03em;
     }
 
-    .tile-info {
-      padding: 10px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .tile-name {
-      font-size: 0.9rem;
-      font-weight: 700;
-      white-space: nowrap;
+    .channel-name {
+      font-size: 0.76rem;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--text-main);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
+      word-break: break-word;
     }
 
-    .tile-group {
-      font-size: 0.75rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .state-msg {
+    .feedback-box {
       grid-column: 1 / -1;
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px dashed var(--border);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">IP</div>
-        <div class="brand-name">TV Player</div>
-      </div>
-
-      <div>
-        <div class="nav-label">Categorias</div>
-        <div id="categoryNav" class="nav-list"></div>
-      </div>
-    </aside>
-
-    <main class="content">
-      <section class="stage">
-        <div class="screen-wrap">
-          <span class="badge-live">Ao Vivo</span>
-          <video id="video" controls autoplay playsinline></video>
+  <div class="app-shell">
+    <!-- Player fixo no header -->
+    <header class="sticky-header">
+      <div class="player-wrapper">
+        <video id="videoPlayer" controls playsinline autoplay></video>
+        <div id="playerPlaceholder" class="player-placeholder">
+          <span>Toque em um canal abaixo para assistir</span>
         </div>
-        <div class="stage-meta">
-          <div id="stageCategory" class="stage-cat">Selecione um canal</div>
-          <h1 id="stageTitle" class="stage-title">Nenhum canal em reprodução</h1>
-          <p id="stageStatus" class="stage-sub">Carregando grade...</p>
-        </div>
-      </section>
-
-      <div class="toolbar">
-        <h2 id="sectionHeading" class="section-title">Todos os Canais</h2>
-        <input id="searchInput" class="search-box" type="search" placeholder="Buscar canal ou número..." />
       </div>
 
-      <section id="channelGrid" class="grid">
-        <div class="state-msg">Carregando lista...</div>
-      </section>
+      <div class="now-playing">
+        <div class="now-playing-info">
+          <span class="live-badge">Ao Vivo</span>
+          <span id="currentChannelName" class="channel-title">Nenhum canal selecionado</span>
+        </div>
+        <span id="playerStatus" class="status-text">Pronto</span>
+      </div>
+    </header>
+
+    <!-- Body com grid de canais -->
+    <main class="channel-body">
+      <div class="section-header">
+        <span class="section-title">Canais</span>
+        <span id="channelCount" class="channel-count">0 canais</span>
+      </div>
+
+      <div id="channelsGrid" class="channels-grid">
+        <div class="feedback-box">Carregando lista de canais...</div>
+      </div>
     </main>
   </div>
 
   <script>
-    // Cole aqui a URL RAW da sua lista .m3u / .m3u8
-    const RAW_M3U_URL = "https://raw.githubusercontent.com/MoisesJMorais/moisesjmorais.github.io/refs/heads/main/canais.m3u8";
+    // =========================================================================
+    // CONFIGURE AQUI O LINK RAW DO SEU ARQUIVO .M3U / .M3U8
+    // Exemplo: "https://raw.githubusercontent.com/usuario/repo/main/lista.m3u8"
+    // =========================================================================
+    const M3U_RAW_URL = "https://raw.githubusercontent.com/MoisesJMorais/moisesjmorais.github.io/refs/heads/main/canais.m3u8";
 
-    const video = document.getElementById("video");
-    const categoryNav = document.getElementById("categoryNav");
-    const channelGrid = document.getElementById("channelGrid");
-    const searchInput = document.getElementById("searchInput");
-    const sectionHeading = document.getElementById("sectionHeading");
-    const stageCategory = document.getElementById("stageCategory");
-    const stageTitle = document.getElementById("stageTitle");
-    const stageStatus = document.getElementById("stageStatus");
+    // Lista de apoio caso o link RAW falhe (ex.: bloqueio de CORS no servidor)
+    const FALLBACK_M3U = `#EXTM3U
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Rede_Globo_logo.svg/240px-Rede_Globo_logo.svg.png",Globo Demo
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/SBT_logo_2012.svg/240px-SBT_logo_2012.svg.png",SBT Demo
+https://test-streams.mux.dev/pts_shift/master.m3u8
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Record_TV_logo_2016.svg/240px-Record_TV_logo_2016.svg.png",Record Demo
+https://test-streams.mux.dev/dai-discontinuity-deltatre/manifest.m3u8
+#EXTINF:-1 tvg-logo="",Canal Teste 4
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
 
-    let hls = null;
-    let channels = [];
-    let activeCategory = "ALL";
-    let activeUrl = "";
+    const videoEl = document.getElementById("videoPlayer");
+    const placeholderEl = document.getElementById("playerPlaceholder");
+    const currentChannelNameEl = document.getElementById("currentChannelName");
+    const playerStatusEl = document.getElementById("playerStatus");
+    const channelsGridEl = document.getElementById("channelsGrid");
+    const channelCountEl = document.getElementById("channelCount");
 
-    function escapeHtml(value) {
-      return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[char]));
+    let hlsInstance = null;
+    let activeCardEl = null;
+
+    /**
+     * Faz o parsing de um conteúdo M3U/M3U8 extraindo nome, logo e URL do stream.
+     */
+    function parseM3U(content) {
+      const lines = content.split(/\r?\n/);
+      const channels = [];
+      let pendingInfo = null;
+
+      for (let rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (line.startsWith("#EXTINF:")) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const nameMatch = line.match(/,(.*)$/);
+          const name = nameMatch && nameMatch[1].trim()
+            ? nameMatch[1].trim()
+            : "Canal sem nome";
+
+          pendingInfo = {
+            name,
+            logo: logoMatch ? logoMatch[1].trim() : ""
+          };
+        } else if (!line.startsWith("#")) {
+          if (pendingInfo) {
+            channels.push({
+              name: pendingInfo.name,
+              logo: pendingInfo.logo,
+              url: line
+            });
+            pendingInfo = null;
+          }
+        }
+      }
+
+      return channels;
     }
 
-    function getAttr(line, attr) {
-      const match = line.match(new RegExp(`${attr}="([^"]*)"`, "i"));
-      return match ? match[1].trim() : "";
-    }
-
+    /**
+     * Gera iniciais caso o canal não tenha logo ou a imagem falhe.
+     */
     function getInitials(name) {
       return name
         .split(/\s+/)
@@ -412,174 +370,146 @@
         .join("") || "TV";
     }
 
-    function parseM3U(text) {
-      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-      const list = [];
-      let meta = null;
-
-      for (const line of lines) {
-        if (line.startsWith("#EXTINF:")) {
-          const commaIdx = line.lastIndexOf(",");
-          const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "";
-          meta = {
-            chno: getAttr(line, "tvg-chno"),
-            logo: getAttr(line, "tvg-logo"),
-            group: getAttr(line, "group-title") || "Geral",
-            name: title || getAttr(line, "tvg-name") || `Canal ${list.length + 1}`
-          };
-        } else if (!line.startsWith("#")) {
-          list.push({
-            chno: meta?.chno || String(list.length + 1),
-            logo: meta?.logo || "",
-            group: meta?.group || "Geral",
-            name: meta?.name || `Canal ${list.length + 1}`,
-            url: line
-          });
-          meta = null;
-        }
+    /**
+     * Reproduz um canal no player fixo usando hls.js ou reprodução nativa.
+     */
+    function playChannel(channel, cardEl) {
+      if (activeCardEl) {
+        activeCardEl.classList.remove("active");
       }
-      return list;
-    }
-
-    function playChannel(channel) {
-      if (!channel?.url) return;
-      activeUrl = channel.url;
-      stageCategory.textContent = channel.group;
-      stageTitle.textContent = channel.name;
-      stageStatus.textContent = `Canal ${channel.chno} • Conectando ao fluxo...`;
-
-      if (hls) {
-        hls.destroy();
-        hls = null;
+      if (cardEl) {
+        cardEl.classList.add("active");
+        activeCardEl = cardEl;
       }
 
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = channel.url;
-        video.play().catch(() => {});
-        stageStatus.textContent = `Canal ${channel.chno} • Reproduzindo`;
-      } else if (Hls.isSupported()) {
-        hls = new Hls({ enableWorker: true });
-        hls.loadSource(channel.url);
-        hls.attachMedia(video);
+      currentChannelNameEl.textContent = channel.name;
+      playerStatusEl.textContent = "Carregando...";
+      placeholderEl.classList.add("hidden");
 
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          video.play().catch(() => {});
-          stageStatus.textContent = `Canal ${channel.chno} • No ar`;
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      const streamUrl = channel.url;
+
+      if (Hls.isSupported() && streamUrl.includes(".m3u8")) {
+        hlsInstance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true
         });
 
-        hls.on(Hls.Events.ERROR, (_, data) => {
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(videoEl);
+
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          playerStatusEl.textContent = "Reproduzindo";
+          videoEl.play().catch(() => {
+            playerStatusEl.textContent = "Toque para play";
+          });
+        });
+
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
           if (data.fatal) {
-            stageStatus.textContent = `Erro no fluxo (${data.details}). Verifique URL ou CORS.`;
+            playerStatusEl.textContent = "Erro no stream";
           }
         });
+      } else if (videoEl.canPlayType("application/vnd.apple.mpegurl") || !streamUrl.includes(".m3u8")) {
+        videoEl.src = streamUrl;
+        videoEl.addEventListener("loadedmetadata", () => {
+          playerStatusEl.textContent = "Reproduzindo";
+          videoEl.play().catch(() => {
+            playerStatusEl.textContent = "Toque para play";
+          });
+        }, { once: true });
+        videoEl.onerror = () => {
+          playerStatusEl.textContent = "Erro no stream";
+        };
       } else {
-        stageStatus.textContent = "Este navegador não suporta reprodução HLS (.m3u8).";
+        playerStatusEl.textContent = "Formato não suportado";
       }
-
-      updateActiveTiles();
     }
 
-    function updateActiveTiles() {
-      channelGrid.querySelectorAll(".tile").forEach(tile => {
-        tile.classList.toggle("active", tile.dataset.url === activeUrl);
-      });
-    }
+    /**
+     * Renderiza os canais no grid.
+     */
+    function renderChannels(channels) {
+      channelCountEl.textContent = `${channels.length} ${channels.length === 1 ? "canal" : "canais"}`;
+      channelsGridEl.innerHTML = "";
 
-    function renderCategories() {
-      const groups = ["ALL", ...new Set(channels.map(ch => ch.group))];
-      if (!groups.includes(activeCategory)) activeCategory = "ALL";
-
-      categoryNav.innerHTML = groups.map(group => {
-        const count = group === "ALL"
-          ? channels.length
-          : channels.filter(ch => ch.group === group).length;
-        const label = group === "ALL" ? "Todos os Canais" : group;
-        const isActive = group === activeCategory ? "active" : "";
-
-        return `
-          <button type="button" class="nav-item ${isActive}" data-group="${escapeHtml(group)}">
-            <span>${escapeHtml(label)}</span>
-            <span class="nav-count">${count}</span>
-          </button>
-        `;
-      }).join("");
-
-      categoryNav.querySelectorAll(".nav-item").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeCategory = btn.dataset.group;
-          sectionHeading.textContent = activeCategory === "ALL" ? "Todos os Canais" : activeCategory;
-          renderCategories();
-          renderGrid();
-        });
-      });
-    }
-
-    function renderGrid() {
-      const query = searchInput.value.trim().toLowerCase();
-      const filtered = channels.filter(ch => {
-        const matchGroup = activeCategory === "ALL" || ch.group === activeCategory;
-        const matchQuery = !query ||
-          ch.name.toLowerCase().includes(query) ||
-          ch.chno.toLowerCase().includes(query) ||
-          ch.group.toLowerCase().includes(query);
-        return matchGroup && matchQuery;
-      });
-
-      if (!filtered.length) {
-        channelGrid.innerHTML = `<div class="state-msg">Nenhum canal encontrado.</div>`;
+      if (!channels.length) {
+        channelsGridEl.innerHTML = `<div class="feedback-box">Nenhum canal encontrado na lista M3U8.</div>`;
         return;
       }
 
-      channelGrid.innerHTML = filtered.map(ch => {
-        const activeClass = ch.url === activeUrl ? "active" : "";
-        const logoHtml = ch.logo
-          ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tile-fallback',textContent:'${getInitials(ch.name)}'}))" />`
-          : `<span class="tile-fallback">${getInitials(ch.name)}</span>`;
+      channels.forEach((channel) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "channel-card";
+        card.title = channel.name;
 
-        return `
-          <div class="tile ${activeClass}" data-url="${escapeHtml(ch.url)}">
-            <div class="tile-thumb">
-              <span class="tile-num">${escapeHtml(ch.chno)}</span>
-              ${logoHtml}
-            </div>
-            <div class="tile-info">
-              <div class="tile-name" title="${escapeHtml(ch.name)}">${escapeHtml(ch.name)}</div>
-              <div class="tile-group" title="${escapeHtml(ch.group)}">${escapeHtml(ch.group)}</div>
-            </div>
-          </div>
-        `;
-      }).join("");
+        const logoBox = document.createElement("div");
+        logoBox.className = "logo-box";
 
-      channelGrid.querySelectorAll(".tile").forEach((tile, index) => {
-        tile.addEventListener("click", () => playChannel(filtered[index]));
+        const fallbackSpan = document.createElement("span");
+        fallbackSpan.className = "logo-fallback";
+        fallbackSpan.textContent = getInitials(channel.name);
+
+        if (channel.logo) {
+          const img = document.createElement("img");
+          img.src = channel.logo;
+          img.alt = channel.name;
+          img.loading = "lazy";
+          img.onerror = () => {
+            img.remove();
+            logoBox.appendChild(fallbackSpan);
+          };
+          logoBox.appendChild(img);
+        } else {
+          logoBox.appendChild(fallbackSpan);
+        }
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "channel-name";
+        nameEl.textContent = channel.name;
+
+        card.appendChild(logoBox);
+        card.appendChild(nameEl);
+        card.addEventListener("click", () => playChannel(channel, card));
+
+        channelsGridEl.appendChild(card);
       });
     }
 
-    async function initApp() {
+    /**
+     * Busca o arquivo M3U8 via URL RAW.
+     */
+    async function loadPlaylistFromRawUrl() {
       try {
-        const response = await fetch(RAW_M3U_URL, { cache: "no-store" });
+        const response = await fetch(M3U_RAW_URL, { cache: "no-store" });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
-        const rawText = await response.text();
-        channels = parseM3U(rawText);
-        renderCategories();
-        renderGrid();
-
-        if (channels.length > 0) {
-          stageStatus.textContent = `${channels.length} canais carregados • Clique em um canal para assistir.`;
-        } else {
-          stageStatus.textContent = "Lista carregada, mas sem canais válidos.";
-          channelGrid.innerHTML = `<div class="state-msg">Nenhum canal válido encontrado no arquivo M3U.</div>`;
-        }
-      } catch (err) {
-        stageStatus.textContent = `Falha ao carregar RAW_M3U_URL (${err.message}).`;
-        channelGrid.innerHTML = `<div class="state-msg">Não foi possível ler a lista RAW. Verifique a URL embutida no código e o CORS.</div>`;
+        const m3uText = await response.text();
+        const channels = parseM3U(m3uText);
+        renderChannels(channels);
+      } catch (error) {
+        console.warn("Falha ao carregar M3U_RAW_URL, usando lista de demonstração:", error);
+        const fallbackChannels = parseM3U(FALLBACK_M3U);
+        renderChannels(fallbackChannels);
+        playerStatusEl.textContent = "Modo demo";
       }
     }
 
-    searchInput.addEventListener("input", renderGrid);
-    initApp();
+    videoEl.addEventListener("pause", () => {
+      if (videoEl.currentTime > 0) playerStatusEl.textContent = "Pausado";
+    });
+
+    videoEl.addEventListener("playing", () => {
+      playerStatusEl.textContent = "Reproduzindo";
+    });
+
+    loadPlaylistFromRawUrl();
   </script>
 </body>
 </html>
