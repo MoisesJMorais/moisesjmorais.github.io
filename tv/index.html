@@ -133,9 +133,46 @@
       flex-shrink: 0;
     }
 
-    /* Corpo com grid de canais */
+    /* Corpo com categorias e grid de canais */
     .channel-body {
-      padding: 14px 12px 32px;
+      padding: 12px 12px 32px;
+    }
+
+    .category-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .category-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .category-chip {
+      flex-shrink: 0;
+      background-color: var(--bg-surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .category-chip:hover {
+      color: var(--text-main);
+      background-color: var(--bg-card);
+    }
+
+    .category-chip.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     .section-header {
@@ -161,6 +198,34 @@
       padding: 3px 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
+    }
+
+    .category-section {
+      margin-bottom: 20px;
+    }
+
+    .category-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .category-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      background-color: var(--bg-surface);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+    }
+
+    .category-heading span:last-child {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
     }
 
     /* Grid de 3 colunas no mobile, 4 colunas a partir de 480px */
@@ -247,7 +312,6 @@
     }
 
     .feedback-box {
-      grid-column: 1 / -1;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -279,14 +343,16 @@
       </div>
     </header>
 
-    <!-- Body com grid de canais -->
+    <!-- Body com categorias e grid de canais -->
     <main class="channel-body">
+      <div id="categoryBar" class="category-bar" aria-label="Categorias de canais"></div>
+
       <div class="section-header">
-        <span class="section-title">Canais</span>
+        <span id="sectionTitle" class="section-title">Todas as categorias</span>
         <span id="channelCount" class="channel-count">0 canais</span>
       </div>
 
-      <div id="channelsGrid" class="channels-grid">
+      <div id="channelsContainer">
         <div class="feedback-box">Carregando lista de canais...</div>
       </div>
     </main>
@@ -299,29 +365,36 @@
     // =========================================================================
     const M3U_RAW_URL = "https://raw.githubusercontent.com/MoisesJMorais/moisesjmorais.github.io/refs/heads/main/canais.m3u";
 
-    // Lista de apoio caso o link RAW falhe (ex.: bloqueio de CORS no servidor)
+    // Lista de apoio com categorias (group-title) caso o link RAW falhe
     const FALLBACK_M3U = `#EXTM3U
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Rede_Globo_logo.svg/240px-Rede_Globo_logo.svg.png",Globo Demo
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Rede_Globo_logo.svg/240px-Rede_Globo_logo.svg.png" group-title="Aberta",Globo Demo
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/SBT_logo_2012.svg/240px-SBT_logo_2012.svg.png",SBT Demo
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/SBT_logo_2012.svg/240px-SBT_logo_2012.svg.png" group-title="Aberta",SBT Demo
 https://test-streams.mux.dev/pts_shift/master.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Record_TV_logo_2016.svg/240px-Record_TV_logo_2016.svg.png",Record Demo
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Record_TV_logo_2016.svg/240px-Record_TV_logo_2016.svg.png" group-title="Notícias",Record Demo
 https://test-streams.mux.dev/dai-discontinuity-deltatre/manifest.m3u8
-#EXTINF:-1 tvg-logo="",Canal Teste 4
+#EXTINF:-1 tvg-logo="" group-title="Esportes",Canal Teste 4
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-logo="",Canal Sem Categoria
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
 
     const videoEl = document.getElementById("videoPlayer");
     const placeholderEl = document.getElementById("playerPlaceholder");
     const currentChannelNameEl = document.getElementById("currentChannelName");
     const playerStatusEl = document.getElementById("playerStatus");
-    const channelsGridEl = document.getElementById("channelsGrid");
+    const categoryBarEl = document.getElementById("categoryBar");
+    const sectionTitleEl = document.getElementById("sectionTitle");
+    const channelsContainerEl = document.getElementById("channelsContainer");
     const channelCountEl = document.getElementById("channelCount");
 
     let hlsInstance = null;
     let activeCardEl = null;
+    let allChannels = [];
+    let selectedCategory = "Todos";
+    let activeStreamUrl = "";
 
     /**
-     * Faz o parsing de um conteúdo M3U/M3U8 extraindo nome, logo e URL do stream.
+     * Faz o parsing de um conteúdo M3U/M3U8 extraindo nome, logo, categoria e URL.
      */
     function parseM3U(content) {
       const lines = content.split(/\r?\n/);
@@ -333,21 +406,28 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
         if (!line) continue;
 
         if (line.startsWith("#EXTINF:")) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
           const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
           const nameMatch = line.match(/,(.*)$/);
+
           const name = nameMatch && nameMatch[1].trim()
             ? nameMatch[1].trim()
             : "Canal sem nome";
 
+          const rawCategory = groupMatch ? groupMatch[1].trim() : "";
+          const category = rawCategory || "Outros";
+
           pendingInfo = {
             name,
-            logo: logoMatch ? logoMatch[1].trim() : ""
+            logo: logoMatch ? logoMatch[1].trim() : "",
+            category
           };
         } else if (!line.startsWith("#")) {
           if (pendingInfo) {
             channels.push({
               name: pendingInfo.name,
               logo: pendingInfo.logo,
+              category: pendingInfo.category,
               url: line
             });
             pendingInfo = null;
@@ -356,6 +436,22 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
       }
 
       return channels;
+    }
+
+    /**
+     * Extrai lista ordenada de categorias únicas a partir dos canais carregados.
+     */
+    function getCategories(channels) {
+      const unique = new Set();
+      channels.forEach((ch) => unique.add(ch.category || "Outros"));
+
+      const sorted = Array.from(unique).sort((a, b) => {
+        if (a === "Outros") return 1;
+        if (b === "Outros") return -1;
+        return a.localeCompare(b, "pt-BR", { sensitivity: "base" });
+      });
+
+      return ["Todos", ...sorted];
     }
 
     /**
@@ -382,6 +478,7 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
         activeCardEl = cardEl;
       }
 
+      activeStreamUrl = channel.url;
       currentChannelNameEl.textContent = channel.name;
       playerStatusEl.textContent = "Carregando...";
       placeholderEl.classList.add("hidden");
@@ -431,58 +528,134 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
     }
 
     /**
-     * Renderiza os canais no grid.
+     * Cria um card de canal individual para o grid.
      */
-    function renderChannels(channels) {
-      channelCountEl.textContent = `${channels.length} ${channels.length === 1 ? "canal" : "canais"}`;
-      channelsGridEl.innerHTML = "";
+    function createChannelCard(channel) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "channel-card";
+      card.title = `${channel.name} (${channel.category})`;
 
-      if (!channels.length) {
-        channelsGridEl.innerHTML = `<div class="feedback-box">Nenhum canal encontrado na lista M3U8.</div>`;
-        return;
+      if (activeStreamUrl && channel.url === activeStreamUrl) {
+        card.classList.add("active");
+        activeCardEl = card;
       }
 
-      channels.forEach((channel) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "channel-card";
-        card.title = channel.name;
+      const logoBox = document.createElement("div");
+      logoBox.className = "logo-box";
 
-        const logoBox = document.createElement("div");
-        logoBox.className = "logo-box";
+      const fallbackSpan = document.createElement("span");
+      fallbackSpan.className = "logo-fallback";
+      fallbackSpan.textContent = getInitials(channel.name);
 
-        const fallbackSpan = document.createElement("span");
-        fallbackSpan.className = "logo-fallback";
-        fallbackSpan.textContent = getInitials(channel.name);
-
-        if (channel.logo) {
-          const img = document.createElement("img");
-          img.src = channel.logo;
-          img.alt = channel.name;
-          img.loading = "lazy";
-          img.onerror = () => {
-            img.remove();
-            logoBox.appendChild(fallbackSpan);
-          };
-          logoBox.appendChild(img);
-        } else {
+      if (channel.logo) {
+        const img = document.createElement("img");
+        img.src = channel.logo;
+        img.alt = channel.name;
+        img.loading = "lazy";
+        img.onerror = () => {
+          img.remove();
           logoBox.appendChild(fallbackSpan);
+        };
+        logoBox.appendChild(img);
+      } else {
+        logoBox.appendChild(fallbackSpan);
+      }
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "channel-name";
+      nameEl.textContent = channel.name;
+
+      card.appendChild(logoBox);
+      card.appendChild(nameEl);
+      card.addEventListener("click", () => playChannel(channel, card));
+
+      return card;
+    }
+
+    /**
+     * Renderiza os chips de categoria no topo do body.
+     */
+    function renderCategoryChips(categories) {
+      categoryBarEl.innerHTML = "";
+
+      categories.forEach((category) => {
+        const count = category === "Todos"
+          ? allChannels.length
+          : allChannels.filter(ch => ch.category === category).length;
+
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "category-chip";
+        if (category === selectedCategory) {
+          chip.classList.add("active");
         }
+        chip.textContent = `${category} (${count})`;
+        chip.addEventListener("click", () => {
+          selectedCategory = category;
+          renderCategoryChips(categories);
+          renderChannelsByCategory();
+        });
 
-        const nameEl = document.createElement("span");
-        nameEl.className = "channel-name";
-        nameEl.textContent = channel.name;
-
-        card.appendChild(logoBox);
-        card.appendChild(nameEl);
-        card.addEventListener("click", () => playChannel(channel, card));
-
-        channelsGridEl.appendChild(card);
+        categoryBarEl.appendChild(chip);
       });
     }
 
     /**
-     * Busca o arquivo M3U8 via URL RAW.
+     * Renderiza os canais agrupados por categoria (em "Todos") ou filtrados por uma categoria.
+     */
+    function renderChannelsByCategory() {
+      activeCardEl = null;
+      channelsContainerEl.innerHTML = "";
+
+      if (!allChannels.length) {
+        channelCountEl.textContent = "0 canais";
+        sectionTitleEl.textContent = "Canais";
+        channelsContainerEl.innerHTML = `<div class="feedback-box">Nenhum canal encontrado na lista M3U8.</div>`;
+        return;
+      }
+
+      if (selectedCategory === "Todos") {
+        sectionTitleEl.textContent = "Todas as categorias";
+        channelCountEl.textContent = `${allChannels.length} ${allChannels.length === 1 ? "canal" : "canais"}`;
+
+        const grouped = new Map();
+        allChannels.forEach((channel) => {
+          const cat = channel.category || "Outros";
+          if (!grouped.has(cat)) grouped.set(cat, []);
+          grouped.get(cat).push(channel);
+        });
+
+        grouped.forEach((channelsInCat, catName) => {
+          const section = document.createElement("section");
+          section.className = "category-section";
+
+          const heading = document.createElement("div");
+          heading.className = "category-heading";
+          heading.innerHTML = `<span>${catName}</span><span>${channelsInCat.length} ${channelsInCat.length === 1 ? "canal" : "canais"}</span>`;
+
+          const grid = document.createElement("div");
+          grid.className = "channels-grid";
+          channelsInCat.forEach((ch) => grid.appendChild(createChannelCard(ch)));
+
+          section.appendChild(heading);
+          section.appendChild(grid);
+          channelsContainerEl.appendChild(section);
+        });
+      } else {
+        const filtered = allChannels.filter(ch => ch.category === selectedCategory);
+        sectionTitleEl.textContent = selectedCategory;
+        channelCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? "canal" : "canais"}`;
+
+        const grid = document.createElement("div");
+        grid.className = "channels-grid";
+        filtered.forEach((ch) => grid.appendChild(createChannelCard(ch)));
+        channelsContainerEl.appendChild(grid);
+      }
+    }
+
+    /**
+     * Busca o arquivo M3U8 via URL RAW e inicializa categorias e canais.
      */
     async function loadPlaylistFromRawUrl() {
       try {
@@ -491,14 +664,17 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`;
           throw new Error(`HTTP ${response.status}`);
         }
         const m3uText = await response.text();
-        const channels = parseM3U(m3uText);
-        renderChannels(channels);
+        allChannels = parseM3U(m3uText);
       } catch (error) {
         console.warn("Falha ao carregar M3U_RAW_URL, usando lista de demonstração:", error);
-        const fallbackChannels = parseM3U(FALLBACK_M3U);
-        renderChannels(fallbackChannels);
+        allChannels = parseM3U(FALLBACK_M3U);
         playerStatusEl.textContent = "Modo demo";
       }
+
+      selectedCategory = "Todos";
+      const categories = getCategories(allChannels);
+      renderCategoryChips(categories);
+      renderChannelsByCategory();
     }
 
     videoEl.addEventListener("pause", () => {
