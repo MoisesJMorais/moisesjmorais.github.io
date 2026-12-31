@@ -1,6 +1,6 @@
 #EXTM3U
 
-#EXTINF:-1 tvg-id="Canal1" tvg-name="Band SP" tvg-logo="https://github.com/tv-logo/tv-logos/blob/main/countries/brazil/band-br.png" group-title="Canais Abertos",Band SP
+#EXTINF:-1 tvg-id="Canal1" tvg-name="Band SP" tvg-logo="https://github.com/tv-logo/tv-logos/blob/main/countries/brazil/band-br.png?raw=true" group-title="Canais Abertos",Band SP
 https://rdcso.cc/band-sp.m3u8
 
 #EXTINF:-1 tvg-id="Canal2" tvg-name="Canal Exemplo 2" tvg-logo="https://exemplo.com/logo2.png" group-title="Esportes",Canal Exemplo 2
